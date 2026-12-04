@@ -18,6 +18,11 @@ variable "compartment_id" {
   type        = string
   description = "Compartment for the private endpoint and target databases. Required when private_endpoint or target_databases is set."
   default     = null
+
+  validation {
+    condition     = var.compartment_id == null || can(regex("^ocid1\\.(compartment|tenancy)\\.oc1\\.", var.compartment_id))
+    error_message = "compartment_id must be null or a valid OCI compartment or tenancy OCID."
+  }
 }
 
 variable "private_endpoint" {
@@ -29,6 +34,14 @@ variable "private_endpoint" {
   })
   description = "Private endpoint used to reach databases that have no public IP. Null skips it."
   default     = null
+
+  validation {
+    condition = var.private_endpoint == null ? true : (
+      can(regex("^ocid1\\.subnet\\.oc1\\.", var.private_endpoint.subnet_id)) &&
+      can(regex("^ocid1\\.vcn\\.oc1\\.", var.private_endpoint.vcn_id))
+    )
+    error_message = "private_endpoint.subnet_id must be a subnet OCID and private_endpoint.vcn_id must be a VCN OCID."
+  }
 }
 
 variable "target_databases" {
